@@ -15,7 +15,7 @@ router.post('/workflows', async (req, res, next) => {
     const workflow = await Workflow.create({ tenantId: req.tenantId, name: name.trim(), description, nodes, edges });
     res.status(201).json(workflow);
   } catch (e) { next(e); }
-});
+}); 
 router.get('/workflows/:id', async (req, res, next) => { try { const item = await Workflow.findOne({ _id: req.params.id, tenantId: req.tenantId }); if (!item) return res.status(404).json({ message: 'Workflow not found' }); res.json(item); } catch (e) { next(e); } });
 router.put('/workflows/:id', async (req, res, next) => {
   try {
