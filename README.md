@@ -2,6 +2,10 @@
 
 A full-stack starter/MVP for Project 1 in the supplied project brief. It demonstrates a React Flow DAG editor, tenant-scoped workflow storage, an Express API, a Node.js state-machine/Saga runner, retry with exponential backoff, compensation, live Socket.IO execution events, and a dead-letter queue.
 
+## 🌐 Live Demo
+
+**Website:** [Visit FlowSaga](http://localhost:5173/)
+
 ## Requirements
 - Node.js 18.18+ (20+ recommended)
 - MongoDB running locally, or a MongoDB connection string
