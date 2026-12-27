@@ -6,7 +6,7 @@ A full-stack starter/MVP for Project 1 in the supplied project brief. It demonst
 
 ### Homepage
 ![Homepage](screenshots/homepage.png)
-(screenshots/homepage2.png)
+![Homepage](screenshots/homepage2.png)
 
 ### Operations Overview
 ![Operations Overview](screenshots/oo.png)
