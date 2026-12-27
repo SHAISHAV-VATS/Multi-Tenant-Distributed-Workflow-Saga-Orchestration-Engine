@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import api from './routes/api.js';
 import { tenantAuth, tenantLimiter } from './middleware/tenant.js';
 import { attachSocket } from './services/runner.js';
+import { startChangeStreamConsumer, stopChangeStreamConsumer } from './services/change-streams.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -27,6 +28,16 @@ app.use((err, _req, res, _next) => { console.error(err); res.status(err.status |
 const port = Number(process.env.PORT || 5000);
 const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/saga_orchestrator';
 mongoose.connect(mongoUri).then(() => {
-  server.listen(port, () => console.log(`API listening on http://localhost:${port}`));
+  server.listen(port, () => { console.log(`API listening on http://localhost:${port}`); startChangeStreamConsumer(); });
 }).catch((error) => { console.error('MongoDB connection failed:', error.message); process.exit(1); });
  
+process.on('SIGINT', async () => {
+  await stopChangeStreamConsumer();
+  await mongoose.disconnect();
+  server.close(() => process.exit(0));
+});
+process.on('SIGTERM', async () => {
+  await stopChangeStreamConsumer();
+  await mongoose.disconnect();
+  server.close(() => process.exit(0));
+});

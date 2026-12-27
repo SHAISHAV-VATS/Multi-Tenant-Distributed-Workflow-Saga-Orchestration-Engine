@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Workflow, Run, DeadLetter } from '../models.js';
+import { Workflow, Run, DeadLetter, TriggerEvent } from '../models.js';
 import { validateGraph } from '../services/graph.js';
 import { executeWorkflow } from '../services/runner.js';
 const router = Router();
@@ -8,21 +8,21 @@ const router = Router();
 router.get('/workflows', async (req, res, next) => { try { res.json(await Workflow.find({ tenantId: req.tenantId }).sort({ updatedAt: -1 })); } catch (e) { next(e); } });
 router.post('/workflows', async (req, res, next) => {
   try {
-    const { name, description = '', nodes = [], edges = [] } = req.body;
+    const { name, description = '', nodes = [], edges = [], trigger = {} } = req.body;
     if (!name?.trim()) return res.status(400).json({ message: 'Workflow name is required' });
     const graph = validateGraph(nodes, edges);
     if (!graph.valid) return res.status(400).json({ message: 'Invalid DAG', errors: graph.errors });
-    const workflow = await Workflow.create({ tenantId: req.tenantId, name: name.trim(), description, nodes, edges });
+    const workflow = await Workflow.create({ tenantId: req.tenantId, name: name.trim(), description, nodes, edges, trigger });
     res.status(201).json(workflow);
   } catch (e) { next(e); }
 }); 
 router.get('/workflows/:id', async (req, res, next) => { try { const item = await Workflow.findOne({ _id: req.params.id, tenantId: req.tenantId }); if (!item) return res.status(404).json({ message: 'Workflow not found' }); res.json(item); } catch (e) { next(e); } });
 router.put('/workflows/:id', async (req, res, next) => {
   try {
-    const { name, description = '', nodes = [], edges = [] } = req.body;
+    const { name, description = '', nodes = [], edges = [], trigger = {} } = req.body;
     const graph = validateGraph(nodes, edges);
     if (!graph.valid) return res.status(400).json({ message: 'Invalid DAG', errors: graph.errors });
-    const item = await Workflow.findOneAndUpdate({ _id: req.params.id, tenantId: req.tenantId }, { name, description, nodes, edges }, { new: true, runValidators: true });
+    const item = await Workflow.findOneAndUpdate({ _id: req.params.id, tenantId: req.tenantId }, { name, description, nodes, edges, trigger }, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ message: 'Workflow not found' }); res.json(item);
   } catch (e) { next(e); }
 });
@@ -33,6 +33,24 @@ router.post('/workflows/:id/run', async (req, res, next) => {
     if (!workflow) return res.status(404).json({ message: 'Workflow not found' });
     const run = await executeWorkflow({ workflow, tenantId: req.tenantId }); res.status(202).json(run);
   } catch (e) { next(e); }
+});
+
+router.post('/events', async (req, res, next) => {
+  try {
+    const type = String(req.body?.type || '').trim();
+    if (!type || type.length > 120) return res.status(400).json({ message: 'Event type is required (max 120 characters)' });
+    const event = await TriggerEvent.create({
+      tenantId: req.tenantId,
+      type,
+      payload: req.body?.payload ?? {},
+      status: 'received'
+    });
+    res.status(202).json({ accepted: true, eventId: String(event._id), status: event.status });
+  } catch (e) { next(e); }
+});
+router.get('/events', async (req, res, next) => {
+  try { res.json(await TriggerEvent.find({ tenantId: req.tenantId }).sort({ createdAt: -1 }).limit(50)); }
+  catch (e) { next(e); }
 });
 router.get('/runs', async (req, res, next) => { try { res.json(await Run.find({ tenantId: req.tenantId }).sort({ createdAt: -1 }).limit(30)); } catch (e) { next(e); } });
 router.get('/runs/:id', async (req, res, next) => { try { const run = await Run.findOne({ _id: req.params.id, tenantId: req.tenantId }); if (!run) return res.status(404).json({ message: 'Run not found' }); res.json(run); } catch (e) { next(e); } });
