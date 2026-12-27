@@ -5,17 +5,17 @@ A full-stack starter/MVP for Project 1 in the supplied project brief. It demonst
 ## Screenshots
 
 ### Homepage
-![Homepage](screenshots/Screenshot 2026-12-27 145053.png)
-(screenshots/Screenshot 2026-12-27 145117.png)
+![Homepage](screenshots/homepage.png)
+(screenshots/homepage2.png)
 
 ### Operations Overview
-![Operations Overview](screenshots/Screenshot 2026-12-27 145134.png)
+![Operations Overview](screenshots/oo.png)
 
 ### Execution History
-![Execution History](screenshots/Screenshot 2026-12-27 145144.png)
+![Execution History](screenshots/eh.png)
 
 ### Dead-letter Queue
-![Dead-letter Queue](screenshots/Screenshot 2026-12-27 145153.png) 
+![Dead-letter Queue](screenshots/dlq.png) 
 
 ## 🌐 Live Demo
 
