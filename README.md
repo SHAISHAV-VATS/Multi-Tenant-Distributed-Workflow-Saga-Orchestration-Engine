@@ -1,75 +1,210 @@
-# Multi-Tenant Distributed Workflow & Saga Orchestration Engine
+# FlowSaga — Multi-Tenant Workflow & Saga Orchestration Engine
 
-A full-stack starter/MVP for Project 1 in the supplied project brief. It demonstrates a React Flow DAG editor, tenant-scoped workflow storage, an Express API, a Node.js state-machine/Saga runner, retry with exponential backoff, compensation, live Socket.IO execution events, and a dead-letter queue.
+FlowSaga is an educational full-stack workflow orchestration MVP. It combines a React Flow workflow editor with an Express API, MongoDB persistence, tenant-scoped records, retry handling, reversible MongoDB record operations with reverse-order Saga compensation, Socket.IO execution events, and a dead-letter queue.
 
-## Screenshots
+## Features
 
-### Homepage
-![Homepage](screenshots/homepage.png)
-![Homepage](screenshots/homepage2.png)
+- Visual workflow editor built with React and React Flow.
+- Create, edit, load, save, and delete workflows.
+- Directed acyclic graph (DAG) validation, including missing-node connections, self-connections, duplicate IDs, and cycle detection on the API.
+- Tenant-scoped workflow, execution, and dead-letter records.
+- API-key and tenant-header middleware with per-tenant rate limiting.
+- Task actions for `log`, `wait`, `transform`, intentional `fail`, and tenant-scoped MongoDB record create/update/delete operations.
+- A persisted Saga journal records the inverse operation for each successful record mutation. If a later step fails, FlowSaga executes those undo operations in reverse order and records compensation success or failure.
+- Configurable task retries with exponential backoff.
+- Execution state and persisted run logs.
+- Reverse-order Saga compensation for supported MongoDB record mutations. Ordinary log/wait/transform tasks have no external side effect to reverse; webhook/API compensation is not implemented yet.
+- Socket.IO events for run and node status updates.
+- Operations dashboard, execution history, and dead-letter queue.
+- Basic automated tests for graph validation and ordering.
 
-### Operations Overview
-![Operations Overview](screenshots/oo.png)
+### Saga record actions and rollback
 
-### Execution History
-![Execution History](screenshots/eh.png)
+The workflow editor provides three reversible database actions:
 
-### Dead-letter Queue
-![Dead-letter Queue](screenshots/dlq.png) 
+- `record-create`: creates a record for the current tenant; compensation deletes it.
+- `record-update`: updates or creates a record; compensation restores the prior value or removes the newly-created record.
+- `record-delete`: deletes an existing record; compensation recreates it with its previous value.
 
-## 🌐 Live Demo
+Set a record key and JSON value in the node inspector. Records are isolated by tenant. When a later task fails, the runner reads the persisted Saga journal and applies inverse operations in reverse completion order. A run is marked `compensated` only when at least one compensation was attempted and all attempted compensations succeeded; partial rollback is marked `compensation-partial`.
 
-**Website:** [Visit FlowSaga](http://localhost:5173/)
+This is a demonstrable MongoDB-backed Saga example, not a general distributed transaction manager. External webhook/API side effects, idempotency keys, crash-safe outbox processing, and concurrent-write conflict handling still require implementation before production use. Use a dedicated test database when trying rollback scenarios.
+
+## Tech stack
+
+- Frontend: React 18, Vite, React Flow, Axios, Socket.IO Client, Lucide React.
+- Backend: Node.js, Express, Socket.IO, Mongoose, express-rate-limit.
+- Database: MongoDB.
 
 ## Requirements
-- Node.js 18.18+ (20+ recommended)
-- MongoDB running locally, or a MongoDB connection string
 
-## Run in VS Code
-1. Open this folder in VS Code.
-2. Copy `.env.example` to `server/.env` and edit values if needed. (The server also reads environment variables from its own `.env`.)
-3. In the project terminal run:
+- Node.js 20 LTS or newer (Node.js 18.18+ should also work).
+- npm.
+- MongoDB Community Server running locally, or a MongoDB Atlas connection string.
+- VS Code (recommended, not required).
+
+## Run locally in VS Code
+
+1. Extract the project and open the `webdevlopment` folder in VS Code. The folder you open should contain `package.json`, `client`, and `server`.
+2. Open **Terminal → New Terminal**.
+3. Install dependencies:
+
    ```bash
    npm install
    npm run install:all
+   ```
+
+4. Create the backend environment file by copying `server/.env.example` to `server/.env`.
+5. Edit `server/.env` and set `MONGODB_URI` to your local MongoDB or Atlas connection string. Set a private `DEMO_API_KEY` for local use.
+6. Start MongoDB.
+7. Start the application:
+
+   ```bash
    npm run dev
    ```
-4. Open `http://localhost:5173`.
 
-The demo API key is `dev_tenant_key_change_me`. The frontend sends it in `x-api-key`; tenant context is sent in `x-tenant-id` (default `demo-company`). Change both for your own testing.
+8. Open the frontend at <http://localhost:5173>.
 
-## Included features
-- Tenant-scoped MongoDB workflow and execution records (tenant discriminator strategy).
-- Tenant context middleware, API-key hashing/comparison, and per-tenant rate limiting.
-- Visual DAG editor: add task nodes, connect nodes, validate missing connections/cycles, and save.
-- Supported demo task actions: `log`, `wait`, `transform`, and `fail` (failure is useful for testing retry/compensation).
-- Execution state machine: `pending → running → completed/failed/compensated`.
-- Configurable retries and exponential backoff.
-- Saga compensation in reverse successful-task order when a later step fails.
-- Socket.IO live run tracing; execution logs are also persisted.
-- Dead-letter queue for tasks that exhaust retries.
-- Dashboard counts and recent runs.
+The API health endpoint is <http://localhost:5000/api/health>.
 
-## Workflow task node fields
-Each node has `label`, `action`, `retries`, and `compensation`. `action` can be `log`, `wait`, `transform`, or `fail`. `wait` uses `delayMs` (max 10 seconds in this demo). `fail` intentionally fails so you can observe retry and rollback. Compensation can be `log` or `none`.
+### Environment variables
 
-## API overview
-All API routes except `/api/health` require `x-api-key` and `x-tenant-id`.
-- `GET /api/workflows` / `POST /api/workflows`
-- `GET /api/workflows/:id` / `PUT /api/workflows/:id` / `DELETE /api/workflows/:id`
-- `POST /api/workflows/:id/run`
-- `GET /api/runs` / `GET /api/runs/:id`
-- `GET /api/dashboard`
-- `GET /api/dlq`
+| Variable | Purpose | Default / example |
+|---|---|---|
+| `PORT` | Express server port | `5000` |
+| `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/saga_orchestrator` |
+| `DEMO_API_KEY` | Shared development API key | Set your own value |
+| `CLIENT_ORIGIN` | Allowed frontend origin | `http://localhost:5173` |
+| `VITE_API_URL` | Frontend API base URL | `http://localhost:5000` |
 
-## Important project limitations
-This is an educational MVP, not a hardened production orchestrator. It uses one MongoDB database with a tenant discriminator (not separate database pools), an in-process worker (not a distributed queue), demo actions rather than arbitrary user scripts, and a simple in-memory rate limiter. It does not claim to provide a secure script sandbox, Redis-backed distributed locks, Kubernetes autoscaling, or verified 1,000+ concurrent execution capacity. Those should be added and tested before production use.
+The frontend uses the development API key `dev_tenant_key_change_me` by default. If you change `DEMO_API_KEY`, update the API key in the app's **API key settings** as well. This shared-key approach is for a local demonstration, not production identity management.
 
-## Suggested daily Git commits
-Create the repository before development and push meaningful daily work as requested by the brief. Example commit sequence:
-1. `chore: scaffold MERN workflow orchestrator`
-2. `feat: add tenant-aware workflow API`
-3. `feat: implement DAG validation and editor`
-4. `feat: add saga retries and compensation`
-5. `feat: stream execution events and dashboard`
-6. `docs: add setup and recovery notes`
+## Available commands
+
+Run these from the repository root:
+
+```bash
+npm run dev       # Start frontend and backend together
+npm run build     # Build the frontend for production
+npm run test      # Run backend unit tests
+npm run check     # Check backend JavaScript syntax
+npm start         # Start the backend only
+```
+
+## API routes
+
+All routes except `GET /api/health` require `x-api-key` and `x-tenant-id` headers.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| GET, POST | `/api/workflows` | List or create workflows |
+| GET, PUT, DELETE | `/api/workflows/:id` | Read, update, or delete a workflow |
+| POST | `/api/workflows/:id/run` | Execute a workflow |
+| GET | `/api/runs` | List recent runs |
+| GET | `/api/runs/:id` | Read a run and its logs |
+| GET | `/api/dashboard` | Tenant dashboard data |
+| GET | `/api/dlq` | List dead-letter entries |
+
+## Screenshots
+
+### Workflow editor
+
+![FlowSaga homepage](screenshots/homepage.png)
+
+### Operations overview
+
+![Operations overview](screenshots/oo.png)
+
+### Execution history
+
+![Execution history](screenshots/eh.png)
+
+### Dead-letter queue
+
+![Dead-letter queue](screenshots/dlq.png)
+
+## Project structure
+
+```text
+webdevlopment/
+├── client/
+│   ├── src/
+│   │   ├── main.jsx
+│   │   └── style.css
+│   ├── index.html
+│   └── package.json
+├── server/
+│   ├── src/
+│   │   ├── middleware/tenant.js
+│   │   ├── routes/api.js
+│   │   ├── services/graph.js
+│   │   ├── services/runner.js
+│   │   ├── index.js
+│   │   └── models.js
+│   ├── test/graph.test.js
+│   └── package.json
+├── screenshots/
+├── .env.example
+├── package.json
+└── README.md
+```
+
+## Known limitations — read before presenting as production-ready
+
+This repository is a working educational MVP, not a production-grade distributed orchestration platform.
+
+- Tenant isolation uses a tenant ID discriminator in shared MongoDB collections. It does not provision separate databases or enforce a full organization/user permission model.
+- The API key is a single shared development key, not a per-tenant key-management service with rotation and revocation.
+- Workflow execution runs in the API process. There is no durable distributed worker queue, worker autoscaling, or cross-process coordination.
+- The current graph editor supports a DAG, but conditional IF/ELSE branch execution is not implemented.
+- Compensation is currently a reverse-order compensation record/log. The demo actions do not create external side effects, so this is not a verified real-world rollback implementation.
+- There is no isolated runtime for arbitrary user scripts. Do not execute untrusted scripts in this application.
+- Socket.IO streams run and node events, but MongoDB Change Streams are not configured to launch workflows automatically.
+- The dashboard is a basic tenant summary. It does not yet provide quota enforcement, failure heatmaps, or detailed worker-latency monitoring.
+- The repository does not demonstrate a verified 1,000+ concurrent distributed-pipeline load test or production deployment.
+- Rate limiting is process-local and is not shared across multiple server instances.
+
+These items should be implemented and load/security tested before describing the project as production-ready or claiming that every advanced distributed-system requirement has been completed.
+
+## Security and repository hygiene
+
+- Never commit `.env` files, API keys, database credentials, or private connection strings.
+- Keep `.env.example` files limited to placeholder values.
+- Do not upload `node_modules` or build output; install dependencies from the lockfiles after cloning.
+- Replace the demo API key and configure CORS before any deployment.
+- Use HTTPS, proper user authentication/authorization, centralized rate limiting, and managed secrets for a real deployment.
+
+## Suggested Git workflow
+
+Commit meaningful changes in small units and push to your own GitHub repository. Example messages:
+
+```text
+chore: prepare project structure and environment configuration
+feat: build visual workflow editor
+feat: add tenant-scoped workflow API
+feat: implement retry and execution logging
+feat: add Saga compensation tracking and dead-letter queue
+test: add DAG validation tests
+docs: document setup and project limitations
+```
+
+## Event-driven workflow triggers (MongoDB Change Streams)
+
+Workflows can be configured with a trigger:
+```json
+{ "enabled": true, "eventType": "order.created" }
+```
+Create a tenant-scoped event through the API:
+```bash
+curl -X POST http://localhost:5000/api/events \
+  -H "Content-Type: application/json" \
+  -H "x-tenant-id: demo" \
+  -H "x-api-key: dev_tenant_key_change_me" \
+  -d '{"type":"order.created","payload":{"orderId":"A-100"}}'
+```
+The Change Stream consumer watches insert events only, matches both tenant ID and event type, and starts up to 25 matching workflows for that event. Event status updates do not retrigger the consumer.
+
+**MongoDB requirement:** Change Streams require a replica set or MongoDB Atlas. A standalone local MongoDB server will not support this feature. For local development, configure MongoDB as a single-node replica set and initialize it with `rs.initiate()` before starting the API.
+
+**Operational limitation:** This starter consumer is single-process and does not yet provide durable resume-token recovery, distributed consumer leasing, or exactly-once execution. Treat event-triggered runs as at-least-once under process crashes and validate idempotency for production use.
