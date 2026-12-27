@@ -2,6 +2,21 @@
 
 A full-stack starter/MVP for Project 1 in the supplied project brief. It demonstrates a React Flow DAG editor, tenant-scoped workflow storage, an Express API, a Node.js state-machine/Saga runner, retry with exponential backoff, compensation, live Socket.IO execution events, and a dead-letter queue.
 
+## Screenshots
+
+### Homepage
+![Homepage](screenshots/Screenshot 2026-12-27 145053.png)
+(screenshots/Screenshot 2026-12-27 145117.png)
+
+### Operations Overview
+![Operations Overview](screenshots/Screenshot 2026-12-27 145134.png)
+
+### Execution History
+![Execution History](screenshots/Screenshot 2026-12-27 145144.png)
+
+### Dead-letter Queue
+![Dead-letter Queue](screenshots/Screenshot 2026-12-27 145153.png)
+
 ## 🌐 Live Demo
 
 **Website:** [Visit FlowSaga](http://localhost:5173/)
