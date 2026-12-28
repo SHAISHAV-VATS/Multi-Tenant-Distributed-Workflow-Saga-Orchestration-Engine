@@ -9,7 +9,7 @@
     "build": "npm run build --prefix client",
     "start": "npm start --prefix server",
     "test": "npm test --prefix server",
-    "check": "node --check server/src/index.js && node --check server/src/middleware/tenant.js && node --check server/src/models.js && node --check server/src/routes/api.js && node --check server/src/services/graph.js && node --check server/src/services/runner.js && node --check server/src/services/change-streams.js"
+    "check": "node --check server/src/index.js && node --check server/src/middleware/tenant.js && node --check server/src/models.js && node --check server/src/routes/api.js && node --check server/src/services/graph.js && node --check server/src/services/runner.js && node --check server/src/services/change-streams.js && node --check server/src/services/transform-runtime.js && node --check server/src/services/transform-worker.js && node --check server/src/routes/auth.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

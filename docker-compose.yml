@@ -1,0 +1,28 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: ["mongo_data:/data/db"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { rs.status().ok } catch(e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}).ok }'"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  api:
+    build: ./server
+    environment:
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/saga_orchestrator?replicaSet=rs0
+      DEMO_API_KEY: ${DEMO_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment or .env file}
+      CLIENT_ORIGIN: http://localhost:8080
+    depends_on:
+      mongo: { condition: service_healthy }
+    ports: ["5000:5000"]
+  client:
+    build: ./client
+    depends_on: [api]
+    ports: ["8080:80"]
+volumes:
+  mongo_data:

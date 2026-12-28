@@ -8,6 +8,11 @@ export function validateGraph(nodes = [], edges = []) {
   }
   const ids = new Set(nodes.filter(Boolean).map((node) => node.id));
   if (!nodes.length) errors.push('Add at least one task node.');
+  for (const node of nodes) {
+    const data = node?.data || {};
+    if (['http-request', 'webhook'].includes(data.action) && !/^https:\/\//i.test(String(data.requestUrl || ''))) errors.push(`Node ${node.id}: external actions require an HTTPS request URL.`);
+    if (data.compensation === 'http' && !/^https:\/\//i.test(String(data.compensationUrl || ''))) errors.push(`Node ${node.id}: HTTP compensation requires an HTTPS compensation URL.`);
+  }
   if (new Set(nodes.filter(Boolean).map((node) => node.id)).size !== nodes.length) errors.push('Node IDs must be unique.');
   edges.forEach((edge) => {
     if (!edge || typeof edge.source !== 'string' || typeof edge.target !== 'string') {
@@ -17,6 +22,10 @@ export function validateGraph(nodes = [], edges = []) {
     if (!ids.has(edge.source) || !ids.has(edge.target)) errors.push(`Connection ${edge.source} → ${edge.target} references a missing node.`);
     if (edge.source === edge.target) errors.push('A task cannot connect to itself.');
   });
+  for (const node of nodes.filter(n => n?.data?.action === 'condition')) {
+    const branches = edges.filter(e => e?.source === node.id).map(e => String(e.sourceHandle || e.label || '').toLowerCase());
+    if (!branches.some(x => ['true','yes','pass','1'].includes(x)) || !branches.some(x => ['false','no','fail','0'].includes(x))) errors.push(`Condition node ${node.id} must have one TRUE edge and one FALSE edge.`);
+  }
   const incoming = new Map(nodes.map((n) => [n.id, 0]));
   const outgoing = new Map(nodes.map((n) => [n.id, []]));
   edges.forEach((e) => { if (e && incoming.has(e.target) && outgoing.has(e.source)) { incoming.set(e.target, incoming.get(e.target) + 1); outgoing.get(e.source).push(e.target); } });
@@ -44,4 +53,17 @@ export function topologicalOrder(nodes = [], edges = []) {
     for (const target of outgoing.get(id) || []) { incoming.set(target, incoming.get(target) - 1); if (incoming.get(target) === 0) queue.push(target); }
   }
   return result;
+}
+
+export function getContextPath(obj, path) { return String(path || '').split('.').filter(Boolean).reduce((v, k) => v == null ? undefined : v[k], obj); }
+export function compareCondition(actual, op, expected) {
+  switch (op) {
+    case 'equals': return actual === expected;
+    case 'not-equals': return actual !== expected;
+    case 'greater-than': return Number(actual) > Number(expected);
+    case 'less-than': return Number(actual) < Number(expected);
+    case 'contains': return Array.isArray(actual) ? actual.includes(expected) : String(actual ?? '').includes(String(expected));
+    case 'exists': return actual !== undefined && actual !== null;
+    default: return Boolean(actual);
+  }
 }

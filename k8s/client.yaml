@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: flowsaga-client, namespace: flowsaga }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: flowsaga-client } }
+  template:
+    metadata: { labels: { app: flowsaga-client } }
+    spec:
+      containers:
+        - name: client
+          image: flowsaga-client:latest
+          ports: [{ containerPort: 80 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: flowsaga-client, namespace: flowsaga }
+spec:
+  selector: { app: flowsaga-client }
+  ports: [{ port: 80, targetPort: 80 }]
+  type: ClusterIP
