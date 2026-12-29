@@ -49,7 +49,7 @@ const runSchema = new mongoose.Schema({
   workflowId: { type: mongoose.Schema.Types.ObjectId, ref: 'Workflow', required: true },
   workflowName: String,
   status: { type: String, enum: ['pending', 'running', 'completed', 'failed', 'compensated', 'compensation-partial'], default: 'pending' },
-  startedAt: Date, finishedAt: Date, durationMs: Number, trigger: { eventId: String, type: String, payload: mongoose.Schema.Types.Mixed }, logs: [{ at: Date, nodeId: String, level: String, message: String }],
+  startedAt: Date, finishedAt: Date, durationMs: Number, trigger: { eventId: String, type: { type: String }, payload: mongoose.Schema.Types.Mixed }, logs: [{ at: Date, nodeId: String, level: String, message: String }],
   completedNodeIds: [String],
   sagaJournal: [{ nodeId: String, runId: String, action: String, recordKey: String, beforeExists: Boolean, beforeValue: mongoose.Schema.Types.Mixed, afterValue: mongoose.Schema.Types.Mixed, compensationUrl: String, compensationMethod: String, compensationBody: mongoose.Schema.Types.Mixed, requestResult: mongoose.Schema.Types.Mixed, compensated: { type: Boolean, default: false }, compensationError: String }],
   error: String
