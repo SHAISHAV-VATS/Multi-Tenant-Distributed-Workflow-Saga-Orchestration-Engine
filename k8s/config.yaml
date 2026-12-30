@@ -8,7 +8,9 @@ data:
 ---
 apiVersion: v1
 kind: Secret
-metadata: { name: flowsaga-secret, namespace: flowsaga }
+metadata: { 
+  name: flowsaga-secret, namespace: flowsaga
+}
 type: Opaque
 stringData:
   DEMO_API_KEY: "replace-this-before-deployment"
