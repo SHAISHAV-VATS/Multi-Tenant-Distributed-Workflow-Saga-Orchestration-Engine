@@ -1,10 +1,14 @@
 # FlowSaga
 
-**FlowSaga is a multi-tenant workflow orchestration engine with Saga-based compensation, built on the MERN stack.** Build graph-based workflows, monitor execution in real time, and compensate completed steps in reverse order when a run fails.
+**Multi-tenant workflow orchestration with Saga-based compensation.**
 
-> **Project status:** Educational MVP. Workflows run inside the API process, so FlowSaga is not a production-grade distributed orchestrator. See [Limitations](#limitations).
+FlowSaga is an educational MERN application for designing graph-based workflows, monitoring their execution, and compensating completed steps in reverse order when a run fails.
 
-![FlowSaga landing page](screenshots/landing-hero.png)
+[![CI](https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml)
+
+> **Project status:** Educational MVP. Workflows execute inside the API process; this project is not a production-grade distributed orchestrator. See [Limitations](#limitations).
+
+![FlowSaga workflow builder](screenshots/homepage.png)
 
 ## Contents
 
@@ -34,23 +38,17 @@
 | **Tenancy** | Email/password accounts (JWT), hashed API keys, quotas, rate limits |
 | **Operations** | Dashboard with run counts, durations, failure rate and a 7-day failure series |
 
-**Stack:** React 18, Vite, React Flow, Node.js, Express, Socket.IO, Mongoose, MongoDB.
+**Technology stack:** React 18, Vite, React Flow, Node.js, Express, Socket.IO, Mongoose, and MongoDB.
 
-![FlowSaga product overview](screenshots/landing-overview.png)
-
-![FlowSaga product capabilities](screenshots/feature-cards.png)
+![FlowSaga workspace overview](screenshots/homepage2.png)
 
 ## Using the workspace
 
-1. **Design:** In the workflow builder, add and connect nodes on the canvas, configure each task, and check that the graph is a valid DAG.
-2. **Execute:** Save the workflow and run it from the builder. Workflows can also be started by configured events; see [Event triggers](#event-triggers).
-3. **Observe and recover:** Follow live run and node events, review past runs in **Execution history**, and inspect workflow metrics in **Operations**. Failed work is listed in the **Dead-letter queue**, where it can be replayed or resolved.
+1. **Design:** Add and connect nodes on the canvas, configure each task, and confirm that the graph is a valid DAG.
+2. **Execute:** Save and run a workflow from the builder, or start it with a configured event. See [Event triggers](#event-triggers).
+3. **Observe and recover:** Follow live run and node events, review past runs in **Execution history**, and monitor metrics in **Operations**. Failed tasks appear in the **Dead-letter queue**, where they can be replayed or resolved.
 
-Use **API keys** to manage tenant-scoped integration credentials.
-
-![Workflow lifecycle: design, execute, and monitor](screenshots/workflow-lifecycle.png)
-
-![FlowSaga workflow builder](screenshots/workflow-builder.png)
+Use **API keys** to create and manage tenant-scoped integration credentials.
 
 ## How it works
 
@@ -80,26 +78,66 @@ flowchart LR
 
 ## Quick start
 
-### Requirements
+### Prerequisites
 
-- Node.js 20 or newer, and npm
-- MongoDB: a local server or MongoDB Atlas. **Event triggers need a replica set** (Atlas already is one).
+- Node.js 20 or newer and npm
+- Docker Compose for the recommended setup, or a MongoDB server / Atlas connection string
 
-### Install and run
+**Event triggers require MongoDB Change Streams, which are available on replica sets.** The Docker Compose setup below starts a single-node replica set automatically. A standalone MongoDB server supports persistence but not event-trigger processing.
+
+### Option 1: Run the full stack with Docker Compose
+
+From the repository root, create the Compose environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux:
+
+```bash
+cp .env.example .env
+```
+
+Set `JWT_SECRET` in `.env` to a long, random value, then build and start the services:
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Web app | http://localhost:8080 |
+| API health check | http://localhost:5000/api/health |
+
+### Option 2: Run the apps from source
+
+Install the root and application dependencies:
 
 ```bash
 npm install
 npm run install:all
-cp server/.env.example server/.env   # Windows: copy server\.env.example server\.env
 ```
 
-Edit `server/.env`: set `JWT_SECRET` to a long random value and set `MONGODB_URI` to your MongoDB connection string. For a local MongoDB replica set named `rs0`:
+Create `server/.env`:
+
+```powershell
+Copy-Item server\.env.example server\.env
+```
+
+On macOS or Linux:
+
+```bash
+cp server/.env.example server/.env
+```
+
+Set `JWT_SECRET` to a long, random value and configure `MONGODB_URI`. For MongoDB Atlas, use your Atlas connection string. For a local replica set named `rs0`, use:
 
 ```ini
 MONGODB_URI=mongodb://127.0.0.1:27017/saga_orchestrator?replicaSet=rs0
 ```
 
-Then start both apps:
+Start the API and frontend:
 
 ```bash
 npm run dev
@@ -135,7 +173,7 @@ Server settings go in `server/.env`.
 | `TENANT_DAILY_RUN_QUOTA` | Runs per tenant in a rolling 24 hours | `1000` |
 | `TENANT_REQUESTS_PER_MINUTE` | Request limit per tenant, per API process | `120` |
 | `DEMO_API_KEY` | Shared key that can access **any** tenant. Local testing only | unset (disabled) |
-| `MONGO_RS_TEST_URI` | Test database for the integration test (set in the shell, not `.env`) | unset |
+| `MONGO_RS_TEST_URI` | Optional disposable replica-set database used by integration tests | unset |
 
 The client reads `VITE_API_URL` at build time (default `http://localhost:5000`).
 
@@ -262,7 +300,14 @@ npm run check   # backend syntax check
 npm run build   # production frontend build
 ```
 
-The replica-set integration test is skipped unless you provide a disposable database:
+The replica-set integration test is skipped unless `MONGO_RS_TEST_URI` points to a disposable replica-set database. In PowerShell:
+
+```powershell
+$env:MONGO_RS_TEST_URI = 'mongodb://127.0.0.1:27017/flowsaga_test?replicaSet=rs0'
+npm test
+```
+
+On macOS or Linux:
 
 ```bash
 MONGO_RS_TEST_URI='mongodb://127.0.0.1:27017/flowsaga_test?replicaSet=rs0' npm test
