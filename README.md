@@ -1,28 +1,28 @@
 # FlowSaga
 
-**Multi-tenant workflow and Saga orchestration engine** built on the MERN stack.
+**FlowSaga is a multi-tenant workflow orchestration engine with Saga-based compensation, built on the MERN stack.** Build graph-based workflows, monitor execution in real time, and compensate completed steps in reverse order when a run fails.
 
-Design a workflow as a graph, run it, watch each step live, and, when a step fails, undo the completed ones in reverse order.
+> **Project status:** Educational MVP. Workflows run inside the API process, so FlowSaga is not a production-grade distributed orchestrator. See [Limitations](#limitations).
 
-> **Project status:** educational MVP. Workflows execute inside the API process. It is not a production-grade distributed orchestrator. See [Limitations](#limitations).
-
-![FlowSaga workflow builder](screenshots/homepage.png)
+![FlowSaga landing page](screenshots/landing-hero.png)
 
 ## Contents
 
-- [Features](#features)
+- [Key features](#key-features)
+- [Using the workspace](#using-the-workspace)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
-- [Try a rollback](#try-a-rollback)
-- [Configuration](#configuration)
-- [Workflow reference](#workflow-reference)
+- [Verify rollback behavior](#verify-rollback-behavior)
+- [Configuration reference](#configuration-reference)
+- [Workflow configuration](#workflow-configuration)
 - [API](#api)
 - [Testing](#testing)
-- [Deployment](#deployment)
 - [Security](#security)
 - [Limitations](#limitations)
+- [Project structure](#project-structure)
+- [Screenshots](#screenshots)
 
-## Features
+## Key features
 
 | Area | What you get |
 |---|---|
@@ -36,6 +36,22 @@ Design a workflow as a graph, run it, watch each step live, and, when a step fai
 
 **Stack:** React 18, Vite, React Flow, Node.js, Express, Socket.IO, Mongoose, MongoDB.
 
+![FlowSaga product overview](screenshots/landing-overview.png)
+
+![FlowSaga product capabilities](screenshots/feature-cards.png)
+
+## Using the workspace
+
+1. **Design:** In the workflow builder, add and connect nodes on the canvas, configure each task, and check that the graph is a valid DAG.
+2. **Execute:** Save the workflow and run it from the builder. Workflows can also be started by configured events; see [Event triggers](#event-triggers).
+3. **Observe and recover:** Follow live run and node events, review past runs in **Execution history**, and inspect workflow metrics in **Operations**. Failed work is listed in the **Dead-letter queue**, where it can be replayed or resolved.
+
+Use **API keys** to manage tenant-scoped integration credentials.
+
+![Workflow lifecycle: design, execute, and monitor](screenshots/workflow-lifecycle.png)
+
+![FlowSaga workflow builder](screenshots/workflow-builder.png)
+
 ## How it works
 
 ```mermaid
@@ -46,7 +62,7 @@ flowchart LR
     API --> RUN[Workflow runner]
     RUN --> DB[(MongoDB)]
     DB -- change stream: new events --> RUN
-    RUN -- HTTPS actions and undo calls --> EXT
+    RUN -- HTTPS actions and compensation calls --> EXT
 ```
 
 1. The runner sorts the workflow graph into dependency order and runs the nodes **one at a time**.
@@ -58,9 +74,9 @@ flowchart LR
 |---|---|
 | `running` | In progress |
 | `completed` | All activated nodes succeeded |
-| `compensated` | A step failed and every attempted undo succeeded |
-| `compensation-partial` | A step failed and only some undos succeeded |
-| `failed` | A step failed and nothing was undone |
+| `compensated` | A step failed and every compensation attempt succeeded |
+| `compensation-partial` | A step failed and only some compensation attempts succeeded |
+| `failed` | A step failed and no completed step was compensated |
 
 ## Quick start
 
@@ -68,14 +84,6 @@ flowchart LR
 
 - Node.js 20 or newer, and npm
 - MongoDB: a local server or MongoDB Atlas. **Event triggers need a replica set** (Atlas already is one).
-
-To start a single-node replica set with Docker:
-
-```bash
-docker run -d --name flowsaga-mongo -p 27017:27017 mongo:7 mongod --replSet rs0 --bind_ip_all
-# wait a few seconds for MongoDB to start, then:
-docker exec flowsaga-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
-```
 
 ### Install and run
 
@@ -85,7 +93,7 @@ npm run install:all
 cp server/.env.example server/.env   # Windows: copy server\.env.example server\.env
 ```
 
-Edit `server/.env`: set `JWT_SECRET` to a long random value and check `MONGODB_URI`. For the Docker replica set above:
+Edit `server/.env`: set `JWT_SECRET` to a long random value and set `MONGODB_URI` to your MongoDB connection string. For a local MongoDB replica set named `rs0`:
 
 ```ini
 MONGODB_URI=mongodb://127.0.0.1:27017/saga_orchestrator?replicaSet=rs0
@@ -102,18 +110,18 @@ npm run dev
 | Web app | http://localhost:5173 |
 | API health check | http://localhost:5000/api/health |
 
-Create an account, then choose **Open workspace**.
+Create an account, then select **Open workspace** to access the workflow editor.
 
-## Try a rollback
+## Verify rollback behavior
 
 1. In the workspace, click **New workflow**.
 2. Select the first node, set **Action** to *Create database record*, and enter the record key `order-1`. Set **Compensation** to *Run compensation*.
 3. Select the last node and set **Action** to *Fail (test rollback)*.
 4. Click **Save**, then **Run workflow**, and accept the default input.
 
-The last node fails after its retries, the record is deleted again, and the run ends as `compensated`. The failed task appears in the **Dead-letter queue**.
+The final node fails after exhausting its retries. FlowSaga then deletes the record created by the first node, and the run finishes with the `compensated` status. The failed task is listed in the **Dead-letter queue**.
 
-## Configuration
+## Configuration reference
 
 Server settings go in `server/.env`.
 
@@ -131,14 +139,14 @@ Server settings go in `server/.env`.
 
 The client reads `VITE_API_URL` at build time (default `http://localhost:5000`).
 
-## Workflow reference
+## Workflow configuration
 
 ### Actions
 
 | Action | Behaviour | Undo | Configure in |
 |---|---|---|---|
 | `log` | Records a message | none | UI |
-| `transform` | Demo placeholder | none | UI |
+| `transform` | Demonstration placeholder | none | UI |
 | `wait` | Pauses up to 10 seconds | none | UI |
 | `fail` | Always fails, for testing | none | UI |
 | `record-create` | Creates a tenant record | Deletes it | UI |
@@ -147,8 +155,6 @@ The client reads `VITE_API_URL` at build time (default `http://localhost:5000`).
 | `condition` | Chooses the TRUE or FALSE branch | none | UI |
 | `http-request`, `webhook` | Calls an HTTPS endpoint | Calls your undo URL, if set | UI (headers: API only) |
 | `script-transform` | Declarative data transformation | none | API only |
-
-> **Editor tip:** fields such as the condition path, record value and compensation mode show a suggested value before it is saved. Type or select each one explicitly.
 
 ### Retries
 
@@ -159,7 +165,7 @@ The client reads `VITE_API_URL` at build time (default `http://localhost:5000`).
 | `retryDelayMs` | 100 to 30,000 | 500 |
 | `maxRetryDelayMs` | 100 to 60,000 | 8,000 |
 
-Undo calls are attempted once and are not retried.
+Compensation calls are attempted once and are not retried.
 
 ### Branching
 
@@ -171,7 +177,7 @@ Operators: `truthy`, `exists`, `equals`, `not-equals`, `greater-than`, `less-tha
 
 - URLs must use HTTPS. Private and local network addresses are blocked, and redirects are rejected.
 - Timeout: 8 seconds. Request limit: 256 KB. Response limit: 1 MB.
-- Undo calls carry an `idempotency-key` header. Your endpoint must honour it.
+- Compensation calls include an `idempotency-key` header. The receiving endpoint should honor this key to avoid duplicate side effects.
 - External side effects are **not** atomic with the workflow.
 
 ### Declarative transforms
@@ -190,16 +196,16 @@ Operations: `set`, `pick`, `omit`, `uppercase`, `lowercase`, `trim`, `toNumber`,
 }
 ```
 
-Transforms run in a Worker Thread with a 1.5-second timeout, 50-step cap and 256 KB input cap. No user code is executed.
+Transforms run in a Worker Thread with a 1.5-second timeout, a maximum of 50 operations, and a 256 KB input limit. Arbitrary user code is not executed.
 
 ## API
 
-`GET /api/health` and `/api/auth/*` are public. Other routes need either:
+`GET /api/health` and `/api/auth/*` are public. All other routes require one of:
 
 - `Authorization: Bearer <token>`, or
 - `x-api-key` **and** `x-tenant-id`
 
-Create keys on the **API keys** page. Each key is shown once.
+Create keys on the **API keys** page. Each new key is displayed only once.
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -219,7 +225,7 @@ Create keys on the **API keys** page. Each key is shown once.
 | DELETE | `/api/api-keys/:id` | Revoke a key |
 | GET, POST | `/api/events` | List or submit trigger events |
 
-Replay starts from the first node and does **not** resend the original input. Check that repeating earlier steps is safe.
+Replay starts from the first node and does **not** restore or resend the original input. Before replaying, verify that repeating earlier steps is safe.
 
 ### Event triggers
 
@@ -246,7 +252,7 @@ curl -X POST http://localhost:5000/api/events \
 
 Each event starts up to 25 matching workflows.
 
-> **Warning:** the editor does not preserve triggers. Saving a triggered workflow from the UI clears its trigger. Update such workflows through the API, including `trigger` in every `PUT`.
+> **Important:** The editor does not preserve triggers. Saving a triggered workflow from the UI clears its trigger. Update these workflows through the API and include `trigger` in every `PUT` request.
 
 ## Testing
 
@@ -266,7 +272,7 @@ GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) is configured to run the t
 
 ### Load tests
 
-These measure how fast the API handles run submissions, **not** distributed execution capacity. Raise `TENANT_REQUESTS_PER_MINUTE` and `TENANT_DAILY_RUN_QUOTA` on a test server first.
+These scripts measure API run-submission throughput; they do **not** measure distributed execution capacity. On a dedicated test server, adjust `TENANT_REQUESTS_PER_MINUTE` and `TENANT_DAILY_RUN_QUOTA` as needed before running them.
 
 ```bash
 # Node script: 1,000 requests, up to 100 at a time
@@ -275,34 +281,6 @@ API_URL=http://localhost:5000 TENANT_ID=your-tenant API_KEY=your-key CONCURRENCY
 # k6: virtual users
 API_URL=http://localhost:5000 TENANT_ID=your-tenant API_KEY=your-key VUS=1000 DURATION=30s k6 run loadtest/flowsaga.js
 ```
-
-## Deployment
-
-### Docker Compose
-
-```bash
-cp .env.example .env    # set JWT_SECRET
-docker compose build api
-docker compose build --build-arg VITE_API_URL=http://localhost:5000 client
-docker compose up
-```
-
-Open http://localhost:8080.
-
-The build argument is required for now: the client Dockerfile defaults `VITE_API_URL` to `/api`, while the client code also adds `/api`, so requests would go to `/api/api/...`.
-
-### Kubernetes (starting point only)
-
-The files in `k8s/` need these fixes before use:
-
-| Issue | Fix |
-|---|---|
-| The secret has no `JWT_SECRET`, so the public fallback is used | Add a strong `JWT_SECRET` |
-| The secret sets a placeholder `DEMO_API_KEY`, which opens every tenant | Remove it |
-| `client/nginx.conf` proxies to `api`, but the service is `flowsaga-api` | Make the names match |
-| The API has 2 replicas, and each one would process every event | Set `replicas: 1` and do not apply `hpa.yaml` |
-| The MongoDB replica set is not initialised | Run `rs.initiate()` in the `mongo-0` pod |
-| The client image has the `/api/api` problem above | Build with a browser-reachable `VITE_API_URL` and match `CLIENT_ORIGIN` |
 
 ## Security
 
@@ -335,11 +313,9 @@ The files in `k8s/` need these fixes before use:
 │   │   ├── models.js
 │   │   └── index.js
 │   └── test/
-├── k8s/                 Kubernetes manifests
 ├── loadtest/            k6 script
 ├── scripts/             Node load test
-├── screenshots/
-└── docker-compose.yml
+└── screenshots/
 ```
 
 ## Screenshots
