@@ -12,7 +12,7 @@
       <img src="https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status">
     </a>
   </p>
-  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/homepage.png" alt="FlowSaga workflow builder" width="100%">
+  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/wb.png" alt="FlowSaga workflow builder" width="100%">
 </div>
 
 > **Project status:** Educational MVP. Workflows run inside the API process, so FlowSaga is not a production-grade distributed orchestrator. Review [known limitations](#limitations) before operational use.
@@ -47,7 +47,7 @@
 **Technology stack:** React 18, Vite, React Flow, Node.js, Express, Socket.IO, Mongoose, and MongoDB.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/homepage2.png" alt="FlowSaga workspace overview" width="100%">
+  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/ts.png" alt="FlowSaga workspace overview" width="100%">
 </p>
 
 ## Workflow lifecycle
@@ -320,12 +320,60 @@ API_URL=http://localhost:5000 TENANT_ID=your-tenant API_KEY=your-key VUS=1000 DU
 - The dashboard's failure rate counts only `failed` runs, not compensated runs, and always shows 120 requests per minute.
 - Load, scale, and production deployment results have not been verified.
 
+
+## Project structure
+
+```text
+.
+├── client/              React app (src/main.jsx, src/style.css)
+├── server/
+│   ├── src/
+│   │   ├── routes/      api.js, auth.js
+│   │   ├── middleware/  tenant.js (auth and rate limit)
+│   │   ├── services/    runner, graph, change-streams, transform
+│   │   ├── models.js
+│   │   └── index.js
+│   └── test/
+├── k8s/                 Kubernetes manifests
+├── loadtest/            k6 script
+├── scripts/             Node load test
+├── screenshots/
+└── docker-compose.yml
+```
+
 ## Screenshots
 
-| Operations | Execution history |
-|---|---|
-| ![Operations overview](screenshots/oo.png) | ![Execution history](screenshots/eh.png) |
+### Homepage
 
-**Dead-letter queue**
+![Homepage: hero section](screenshots/h1.png)
+
+![Homepage: features](screenshots/h2.png)
+
+![Homepage: how it works](screenshots/h3.png)
+
+### Sign in
+
+![Sign in page](screenshots/si.png)
+
+### Create account
+
+![Create account page](screenshots/ca.png)
+
+### Workflow builder
+
+![Workflow builder](screenshots/wb.png)
+
+### Operations
+
+![Operations overview](screenshots/oo.png)
+
+### Execution history
+
+![Execution history](screenshots/eh.png)
+
+### Dead-letter queue
 
 ![Dead-letter queue](screenshots/dlq.png)
+
+### API key management
+![API key management](screenshots/api.png)
