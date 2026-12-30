@@ -1,17 +1,26 @@
-# FlowSaga
+<div align="center">
+  <h1>FlowSaga</h1>
+  <p><strong>Visual workflow orchestration with Saga-based recovery</strong></p>
+  <p>Design, execute, and monitor multi-step workflows from one tenant-aware workspace.</p>
+  <p>
+    <a href="#quick-start">Get started</a> ·
+    <a href="#key-features">Explore features</a> ·
+    <a href="#how-it-works">How it works</a>
+  </p>
+  <p>
+    <a href="https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml">
+      <img src="https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status">
+    </a>
+  </p>
+  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/homepage.png" alt="FlowSaga workflow builder" width="100%">
+</div>
 
-**Multi-tenant workflow orchestration with Saga-based compensation.** FlowSaga is an educational MERN application for designing graph-based workflows, monitoring their execution, and compensating completed steps in reverse order when a run fails.
-
-[![CI](https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/actions/workflows/ci.yml)
-
-> **Project status:** Educational MVP. Workflows run inside the API process; FlowSaga is not a production-grade distributed orchestrator. See [Limitations](#limitations).
-
-![FlowSaga workflow builder](screenshots/homepage.png)
+> **Project status:** Educational MVP. Workflows run inside the API process, so FlowSaga is not a production-grade distributed orchestrator. Review [known limitations](#limitations) before operational use.
 
 ## Contents
 
 - [Key features](#key-features)
-- [Using the workspace](#using-the-workspace)
+- [Workflow lifecycle](#workflow-lifecycle)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
 - [Verify rollback behavior](#verify-rollback-behavior)
@@ -21,32 +30,31 @@
 - [Testing](#testing)
 - [Security](#security)
 - [Limitations](#limitations)
-- [Project structure](#project-structure)
 - [Screenshots](#screenshots)
 
 ## Key features
 
-| Area | Capabilities |
+| **Visual workflow builder** | **Live execution insights** |
 |---|---|
-| **Workflow design** | Visual React Flow editor, DAG validation, and conditional branching |
-| **Execution** | Configurable retry strategies and persisted run logs |
-| **Recovery** | Reverse-order compensation and a dead-letter queue with replay and resolve actions |
-| **Live monitoring** | Run and node events streamed over Socket.IO |
-| **Event triggers** | MongoDB Change Streams |
-| **Tenant management** | JWT accounts, hashed API keys, quotas, and rate limits |
-| **Operations** | Run counts, durations, failure metrics, and a 7-day failure series |
+| Create task pipelines on an interactive canvas, connect nodes, and validate the workflow graph. | Follow workflow runs and node-level events through a real-time execution stream. |
+| **Failure recovery** | **Tenant-aware workspaces** |
+| Configure retries and compensation actions; inspect failed executions in the dead-letter queue. | Keep workflow data scoped to the workspace associated with each account. |
+| **Conditional branching** | **External integrations** |
+| Route execution through IF/ELSE conditions using values in the run context. | Call HTTPS endpoints and webhooks, with optional compensation URLs. |
+| **Operations and credentials** | **Event triggers** |
+| Review run metrics and manage tenant-scoped API keys. | Start matching workflows from events using MongoDB Change Streams. |
 
 **Technology stack:** React 18, Vite, React Flow, Node.js, Express, Socket.IO, Mongoose, and MongoDB.
 
-![FlowSaga workspace overview](screenshots/homepage2.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SHAISHAV-VATS/Multi-Tenant-Distributed-Workflow-Saga-Orchestration-Engine/main/screenshots/homepage2.png" alt="FlowSaga workspace overview" width="100%">
+</p>
 
-## Using the workspace
+## Workflow lifecycle
 
-1. **Design:** Add and connect nodes in the workflow builder, configure their actions, and validate the graph.
-2. **Execute:** Save and run a workflow, or trigger it with a configured event. See [Event triggers](#event-triggers).
-3. **Observe and recover:** Monitor live events, review runs in **Execution history**, view metrics in **Operations**, and inspect failed work in the **Dead-letter queue**.
-
-Use **API keys** to manage tenant-scoped integration credentials. Newly created keys are shown only once.
+| 01 · Design | 02 · Execute | 03 · Observe and recover |
+|---|---|---|
+| Build and validate the workflow graph in the visual editor. | Run it manually or start it with a configured event. | Follow execution history, review operations, and recover failed work from the dead-letter queue. |
 
 ## How it works
 
@@ -123,7 +131,7 @@ npm run dev
 | Web app | http://localhost:5173 |
 | API health check | http://localhost:5000/api/health |
 
-Create an account, then select **Open workspace**.
+Create an account and open the workspace to begin building workflows.
 
 ## Verify rollback behavior
 
@@ -311,24 +319,6 @@ API_URL=http://localhost:5000 TENANT_ID=your-tenant API_KEY=your-key VUS=1000 DU
 - Nodes run sequentially; FlowSaga is not a BPMN engine.
 - The dashboard's failure rate counts only `failed` runs, not compensated runs, and always shows 120 requests per minute.
 - Load, scale, and production deployment results have not been verified.
-
-## Project structure
-
-```text
-.
-├── client/              React app (src/main.jsx, src/style.css)
-├── server/
-│   ├── src/
-│   │   ├── routes/      api.js, auth.js
-│   │   ├── middleware/  tenant.js (auth and rate limits)
-│   │   ├── services/    runner, graph, change-streams, transform
-│   │   ├── models.js
-│   │   └── index.js
-│   └── test/
-├── loadtest/            k6 script
-├── scripts/             Node load test
-└── screenshots/
-```
 
 ## Screenshots
 
