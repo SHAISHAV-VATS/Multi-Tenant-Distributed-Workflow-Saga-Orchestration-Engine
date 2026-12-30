@@ -59,6 +59,12 @@ flowchart LR
     RUN --> DB[(MongoDB)]
     DB -- change stream: new events --> RUN
     RUN -- HTTPS actions and compensation calls --> EXT
+    classDef service fill:#eef2ff,stroke:#4f46e5,color:#111827,stroke-width:1.5px;
+    classDef external fill:#fff7ed,stroke:#c2410c,color:#431407,stroke-width:1.5px;
+    classDef database fill:#ecfdf5,stroke:#047857,color:#064e3b,stroke-width:1.5px;
+    class UI,API,RUN service;
+    class EXT external;
+    class DB database;
 ```
 
 1. The runner orders nodes by dependency and executes them sequentially.
@@ -71,7 +77,7 @@ flowchart LR
 | `running` | Execution is in progress |
 | `completed` | All activated nodes succeeded |
 | `compensated` | A step failed and all compensation attempts succeeded |
-| `compensation-partial` | A step failed and some compensation attempts failed |
+| `compensation-partial` | Some compensations succeeded and others failed |
 | `failed` | A step failed and no completed step was compensated |
 
 ## Quick start
